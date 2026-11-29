@@ -20,8 +20,21 @@ html {
 body {
   background: var(--color-bg);
   color: var(--color-fg);
+  /* A long word or number wraps instead of making the page wider than the screen. */
+  overflow-wrap: anywhere;
 }
 
+/* iPhone gives date fields a native width that can ignore width: 100%, so they cover the field
+   next to them and make the page scroll sideways. Turning off the native look lets them shrink. */
 input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
   min-height: 2.75rem;
+}
+
+input[type="date"]::-webkit-date-and-time-value {
+  text-align: right;
 }

@@ -4,11 +4,10 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Plus, RotateCcw, Pencil } from "lucide-react";
 import { useApp } from "@/components/AppProvider";
-import { LineChart } from "@/components/LineChart";
 import { Badge, Button, Card, Empty, PageTitle, SectionTitle, Spinner } from "@/components/ui";
 import { FOOD_KINDS, REMIND } from "@/lib/constants";
 import { daysUntil, fmtDate, fmtDaysLeft, fmtMoney, todayISO } from "@/lib/format";
-import { foodRunOut, pricePerKg } from "@/lib/logic";
+import { foodRunOut, foodSpending } from "@/lib/logic";
 import { saveRow } from "@/lib/db";
 import type { FoodProduct } from "@/lib/types";
 
@@ -100,9 +99,7 @@ export default function FoodPage() {
 
   if (dataLoading) return <Spinner />;
 
-  // Price trend for the main (first active) dry food.
-  const main = active.find((p) => p.kind === "dry") ?? active[0];
-  const trend = main ? pricePerKg(main) : [];
+  const spent = foodSpending(data.products);
 
   return (
     <div>
@@ -118,14 +115,20 @@ export default function FoodPage() {
         </div>
       )}
 
-      {trend.length > 1 && (
+      {purchases.length > 0 && (
         <>
-          <SectionTitle>מחיר לק&quot;ג – {main!.brand}</SectionTitle>
-          <Card>
-            <LineChart points={trend} unit="₪" color="var(--color-accent)" height={140} />
-            <p className="mt-1 text-center text-xs text-muted">
-              ממוצע: {fmtMoney(trend.reduce((s, t) => s + t.value, 0) / trend.length)} לק&quot;ג
-            </p>
+          <SectionTitle>כמה הוצאנו על אוכל</SectionTitle>
+          <Card className="grid grid-cols-3 gap-2 text-center">
+            {[
+              { label: "החודש", value: spent.month },
+              { label: "ממוצע לחודש", value: Math.round(spent.average) },
+              { label: "מתחילת השנה", value: spent.year },
+            ].map((t) => (
+              <div key={t.label}>
+                <div className="text-xs text-muted">{t.label}</div>
+                <div className="text-lg font-bold">{fmtMoney(t.value)}</div>
+              </div>
+            ))}
           </Card>
         </>
       )}

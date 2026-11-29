@@ -27,10 +27,10 @@ export default function InsurancePage() {
 
   const claims = useMemo(
     () =>
-      data.policies
-        .flatMap((p) => p.insurance_claims.map((c) => ({ ...c, company: p.company })))
-        .sort((a, b) => (b.submitted_on ?? b.status_changed_at).localeCompare(a.submitted_on ?? a.status_changed_at)),
-    [data.policies],
+      [...data.claims].sort((a, b) =>
+        (b.submitted_on ?? b.status_changed_at).localeCompare(a.submitted_on ?? a.status_changed_at),
+      ),
+    [data.claims],
   );
   const visits = useMemo(() => new Map(data.visits.map((v) => [v.id, v])), [data.visits]);
 
@@ -52,6 +52,7 @@ export default function InsurancePage() {
           <span className="text-xs text-muted">
             {c.submitted_on ? `הוגשה ${fmtDate(c.submitted_on)}` : "לא הוגשה"}
             {stuck > 30 && ` · ${stuck} ימים בטיפול`}
+            {(c.status === "approved" || c.status === "partial") && !c.amount_paid && " · עוד לא נרשם תשלום"}
           </span>
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1">
@@ -66,7 +67,7 @@ export default function InsurancePage() {
 
   return (
     <div>
-      <PageTitle action={policy && <Button variant="secondary" href="/insurance/claim"><Plus size={18} />תביעה</Button>}>ביטוח</PageTitle>
+      <PageTitle action={<Button variant="secondary" href="/insurance/claim"><Plus size={18} />תביעה</Button>}>ביטוח</PageTitle>
 
       {!policy ? (
         <Empty action={<Button href="/insurance/policy">הוספת פוליסה</Button>}>עוד לא הוזנה פוליסת ביטוח</Empty>
@@ -110,7 +111,11 @@ export default function InsurancePage() {
                   : `עדיין לא משתלם (${fmtMoney(premiums - refunds)} חסר)`}
             </p>
           </Card>
+        </>
+      )}
 
+      {(policy || claims.length > 0) && (
+        <>
           <SectionTitle>תביעות פתוחות</SectionTitle>
           {open.length === 0 ? (
             <Empty>אין תביעות פתוחות</Empty>

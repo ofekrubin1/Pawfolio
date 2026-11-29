@@ -75,6 +75,32 @@ check("costs view hides other families", cCosts?.length === 0);
 const { data: aCosts } = await A.c.from("costs").select("*");
 check("costs view shows own costs", aCosts?.length === 1 && Number(aCosts[0].amount) === 120, JSON.stringify(aCosts));
 
+// Insurance claims (a claim belongs to the dog; the policy is optional)
+const { data: pol1 } = await A.c.from("insurance_policies").insert({ pet_id: pet1.id, company: "ביטוח 1", start_date: "2026-01-01" }).select().single();
+const { data: pet2 } = await C.c.from("pets").insert({ household_id: h2.id, name: "רקסי" }).select().single();
+const { data: pol2 } = await C.c.from("insurance_policies").insert({ pet_id: pet2.id, company: "ביטוח 2", start_date: "2026-01-01" }).select().single();
+const { data: oldClaim, error: eOldClaim } = await B.c
+  .from("insurance_claims")
+  .insert({ pet_id: pet1.id, amount_claimed: 500, status: "paid", amount_paid: 400, submitted_on: "2023-05-01", paid_on: "2023-06-01" })
+  .select()
+  .single();
+check("family adds a claim without a policy", !eOldClaim && oldClaim.policy_id === null, eOldClaim?.message);
+const { data: prevApp, error: ePrevApp } = await A.c.from("insurance_claims").insert({ policy_id: pol1.id, amount_claimed: 100 }).select().single();
+check("claim sent without a dog (previous app version) gets the policy's dog", !ePrevApp && prevApp.pet_id === pet1.id, ePrevApp?.message);
+const { data: aRefunds } = await A.c.from("insurance_refunds").select("*");
+check("refund of a claim without a policy is counted", aRefunds?.length === 1 && Number(aRefunds[0].amount) === 400, JSON.stringify(aRefunds));
+const { data: cClaims } = await C.c.from("insurance_claims").select("*");
+const { data: cRefunds } = await C.c.from("insurance_refunds").select("*");
+check("C sees no claims or refunds of family 1", cClaims?.length === 0 && cRefunds?.length === 0);
+const { error: eCClaim } = await C.c.from("insurance_claims").insert({ pet_id: pet1.id, amount_claimed: 1 });
+check("C cannot add a claim to family 1's dog", !!eCClaim);
+const { error: eCPol } = await C.c.from("insurance_claims").insert({ policy_id: pol1.id, amount_claimed: 1 });
+check("C cannot add a claim through family 1's policy", !!eCPol);
+const { error: eMix } = await C.c.from("insurance_claims").insert({ pet_id: pet2.id, policy_id: pol1.id, amount_claimed: 1 });
+check("C cannot link a claim to family 1's policy", !!eMix);
+const { error: eMixUpd } = await A.c.from("insurance_claims").update({ policy_id: pol2.id }).eq("id", oldClaim.id);
+check("A cannot move a claim to another family's policy", !!eMixUpd);
+
 // Roles
 const { error: eRegen } = await B.c.rpc("regenerate_join_code");
 check("member cannot regenerate the code", eRegen?.message.includes("not_owner"), eRegen?.message);

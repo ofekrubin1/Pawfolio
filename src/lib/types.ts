@@ -84,7 +84,8 @@ export type ClaimStatus = "draft" | "submitted" | "in_review" | "approved" | "pa
 
 export type Claim = {
   id: string;
-  policy_id: string;
+  pet_id: string;
+  policy_id: string | null; // optional: an old claim may have no policy in the app
   vet_visit_id: string | null;
   submitted_on: string | null;
   amount_claimed: number;
@@ -107,7 +108,6 @@ export type Policy = {
   coverage_cap: number | null;
   start_date: string;
   renewal_date: string | null;
-  insurance_claims: Claim[];
 };
 
 export type ExpenseCategory = "grooming" | "equipment" | "toys" | "boarding" | "training" | "license" | "other";
@@ -150,5 +150,6 @@ export type PetData = {
   weights: Weight[];
   products: FoodProduct[];
   policies: Policy[];
+  claims: Claim[];
   expenses: Expense[];
 };

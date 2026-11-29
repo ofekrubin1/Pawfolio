@@ -52,7 +52,8 @@ export const CLAIM_STATUSES: Record<ClaimStatus, string> = {
   paid: "שולמה",
 };
 
-export const OPEN_CLAIM_STATUSES: ClaimStatus[] = ["draft", "submitted", "in_review", "approved", "partial"];
+/** Still waiting for the insurer's answer. Every other status means the claim is closed. */
+export const OPEN_CLAIM_STATUSES: ClaimStatus[] = ["draft", "submitted", "in_review"];
 
 /** Reminder windows (days before). */
 export const REMIND = {

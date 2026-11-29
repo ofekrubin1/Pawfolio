@@ -2,7 +2,7 @@
 
 import { uuid } from "@/lib/format";
 import { supabase } from "./supabase/client";
-import type { Attachment } from "./types";
+import type { Attachment, Pet } from "./types";
 
 export const BUCKET = "attachments";
 
@@ -31,6 +31,17 @@ export async function uploadFile(householdId: string, file: File, folder = "file
   const { error } = await supabase().storage.from(BUCKET).upload(path, blob, { contentType: blob.type || file.type });
   if (error) throw error;
   return { path, mime: blob.type || file.type };
+}
+
+/** Uploads a new dog photo, saves it, and only then removes the old file. */
+export async function changePetPhoto(pet: Pet, file: File) {
+  const { path } = await uploadFile(pet.household_id, file, "pets");
+  const { error } = await supabase().from("pets").update({ photo_path: path }).eq("id", pet.id);
+  if (error) {
+    await supabase().storage.from(BUCKET).remove([path]);
+    throw error;
+  }
+  if (pet.photo_path) await supabase().storage.from(BUCKET).remove([pet.photo_path]);
 }
 
 export async function attachFile(householdId: string, entityType: Attachment["entity_type"], entityId: string, file: File) {

@@ -2,7 +2,7 @@
 
 import { fmtDate } from "@/lib/format";
 
-/** Minimal line chart for a handful of points (weight, price per kg). */
+/** Minimal line chart for a handful of points (weight). */
 export function LineChart({
   points,
   unit,

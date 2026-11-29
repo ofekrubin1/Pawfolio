@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, type ReactNode, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { useEffect, useRef, type ReactNode, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
@@ -191,8 +191,17 @@ export function Spinner() {
 }
 
 export function ErrorText({ children }: { children: ReactNode }) {
+  // In a long form the message can be below the screen, so "save" would seem to do nothing.
+  const ref = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (children) ref.current?.scrollIntoView({ block: "center" });
+  }, [children]);
   if (!children) return null;
-  return <p className="rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger">{children}</p>;
+  return (
+    <p ref={ref} role="alert" className="rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger">
+      {children}
+    </p>
+  );
 }
 
 /** Bottom sheet for choices on mobile. */

@@ -4,7 +4,7 @@ import { Resend } from "resend";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { reminderDue, upcomingItems, type UpcomingItem } from "@/lib/logic";
 import { fmtDate } from "@/lib/format";
-import type { FoodProduct, Member, Pet, Policy, Vaccination } from "@/lib/types";
+import type { Claim, FoodProduct, Member, Pet, Policy, Vaccination } from "@/lib/types";
 
 /**
  * Daily job (Vercel Cron, every morning): finds what is due today for every dog
@@ -20,15 +20,16 @@ export async function GET(request: NextRequest) {
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" }); // YYYY-MM-DD in Israel
   const appUrl = process.env.APP_URL ?? request.nextUrl.origin;
 
-  const [pets, vaccinations, products, policies, members, subs] = await Promise.all([
+  const [pets, vaccinations, products, policies, claims, members, subs] = await Promise.all([
     db.from("pets").select("*"),
     db.from("vaccinations").select("*"),
     db.from("food_products").select("*, food_purchases(*)").eq("active", true),
-    db.from("insurance_policies").select("*, insurance_claims(*)"),
+    db.from("insurance_policies").select("*"),
+    db.from("insurance_claims").select("*"),
     db.from("household_members").select("*"),
     db.from("push_subscriptions").select("*"),
   ]);
-  const err = [pets, vaccinations, products, policies, members, subs].find((r) => r.error)?.error;
+  const err = [pets, vaccinations, products, policies, claims, members, subs].find((r) => r.error)?.error;
   if (err) return NextResponse.json({ error: err.message }, { status: 500 });
 
   // Due reminders grouped by family.
@@ -40,6 +41,7 @@ export async function GET(request: NextRequest) {
         vaccinations: ((vaccinations.data ?? []) as Vaccination[]).filter((v) => v.pet_id === pet.id),
         products: ((products.data ?? []) as FoodProduct[]).filter((p) => p.pet_id === pet.id),
         policies: ((policies.data ?? []) as Policy[]).filter((p) => p.pet_id === pet.id),
+        claims: ((claims.data ?? []) as Claim[]).filter((c) => c.pet_id === pet.id),
       },
       today,
     );

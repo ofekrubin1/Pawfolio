@@ -31,7 +31,7 @@ export function useApp() {
   return c;
 }
 
-const EMPTY: PetData = { vaccinations: [], visits: [], weights: [], products: [], policies: [], expenses: [] };
+const EMPTY: PetData = { vaccinations: [], visits: [], weights: [], products: [], policies: [], claims: [], expenses: [] };
 const PET_KEY = "pawfolio.pet";
 
 function readStoredPet() {
@@ -44,12 +44,13 @@ function readStoredPet() {
 
 export async function loadPetData(petId: string): Promise<PetData> {
   const db = supabase();
-  const [vaccinations, visits, weights, products, policies, expenses] = await Promise.all([
+  const [vaccinations, visits, weights, products, policies, claims, expenses] = await Promise.all([
     db.from("vaccinations").select("*").eq("pet_id", petId).order("given_on", { ascending: false }),
     db.from("vet_visits").select("*").eq("pet_id", petId).order("date", { ascending: false }),
     db.from("weights").select("*").eq("pet_id", petId).order("date"),
     db.from("food_products").select("*, food_purchases(*)").eq("pet_id", petId).order("created_at"),
-    db.from("insurance_policies").select("*, insurance_claims(*)").eq("pet_id", petId).order("start_date", { ascending: false }),
+    db.from("insurance_policies").select("*").eq("pet_id", petId).order("start_date", { ascending: false }),
+    db.from("insurance_claims").select("*").eq("pet_id", petId),
     db.from("expenses").select("*").eq("pet_id", petId).order("date", { ascending: false }),
   ]);
   return {
@@ -58,6 +59,7 @@ export async function loadPetData(petId: string): Promise<PetData> {
     weights: weights.data ?? [],
     products: products.data ?? [],
     policies: policies.data ?? [],
+    claims: claims.data ?? [],
     expenses: expenses.data ?? [],
   };
 }
@@ -67,8 +69,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const path = usePathname();
   const [state, setState] = useState<{ user: User; me: Member; household: Household; members: Member[]; pets: Pet[] } | null>(null);
   const [petId, setPetId] = useState<string | null>(null);
-  const [data, setData] = useState<PetData>(EMPTY);
-  const [dataLoading, setDataLoading] = useState(true);
+  // Records are kept per dog, so a page never sees "loaded" with empty data or with another dog's
+  // data, and a slow answer for one dog can't replace the records of another.
+  const [byPet, setByPet] = useState<Record<string, PetData>>({});
+  const petData = petId ? byPet[petId] : undefined;
+  const data = petData ?? EMPTY;
+  const dataLoading = petId !== null && !petData;
 
   const loadFamily = useCallback(async () => {
     const db = supabase();
@@ -103,17 +109,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [loadFamily]);
 
   const refresh = useCallback(async () => {
-    if (!petId) {
-      setData(EMPTY);
-      setDataLoading(false);
-      return;
-    }
-    setData(await loadPetData(petId));
-    setDataLoading(false);
+    if (!petId) return;
+    const fresh = await loadPetData(petId);
+    setByPet((all) => ({ ...all, [petId]: fresh }));
   }, [petId]);
 
   useEffect(() => {
-    setDataLoading(true);
     refresh();
   }, [refresh]);
 

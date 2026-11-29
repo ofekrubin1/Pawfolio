@@ -24,54 +24,59 @@ const QUICK_ADD = [
   { href: "/health/weight", label: "משקל", icon: Scale },
 ];
 
-function PetPicker() {
-  const { pets, pet, selectPet } = useApp();
-  const [open, setOpen] = useState(false);
+function PetButton({ onClick }: { onClick: () => void }) {
+  const { pet } = useApp();
   if (!pet) return <span className="font-bold">Pawfolio</span>;
   return (
-    <>
-      <button onClick={() => setOpen(true)} className="flex items-center gap-2 rounded-full py-1 pe-3 ps-1 active:bg-black/5">
-        <PetAvatar path={pet.photo_path} size={36} />
-        <span className="text-lg font-bold">{pet.name}</span>
-        <ChevronDown size={18} className="text-muted" />
-      </button>
-      <Sheet open={open} onClose={() => setOpen(false)} title="בחירת כלב">
-        <div className="space-y-1">
-          {pets.map((p) => (
-            <button
-              key={p.id}
-              onClick={() => {
-                selectPet(p.id);
-                setOpen(false);
-              }}
-              className="flex w-full items-center gap-3 rounded-xl p-2 active:bg-black/5"
-            >
-              <PetAvatar path={p.photo_path} size={44} />
-              <span className="flex-1 text-right text-lg font-medium">{p.name}</span>
-              {p.id === pet.id && <Check className="text-brand" />}
-            </button>
-          ))}
-          <Link href="/more/pet?new=1" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl p-2 text-brand">
-            <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-brand/10">
-              <Plus />
-            </span>
-            <span className="font-medium">הוספת כלב</span>
-          </Link>
-        </div>
-      </Sheet>
-    </>
+    <button onClick={onClick} className="flex items-center gap-2 rounded-full py-1 pe-3 ps-1 active:bg-black/5">
+      <PetAvatar path={pet.photo_path} size={36} />
+      <span className="text-lg font-bold">{pet.name}</span>
+      <ChevronDown size={18} className="text-muted" />
+    </button>
+  );
+}
+
+/** Must stay outside the header: its blur makes "fixed" children position against it, off screen. */
+function PetSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { pets, pet, selectPet } = useApp();
+  return (
+    <Sheet open={open} onClose={onClose} title="בחירת כלב">
+      <div className="space-y-1">
+        {pets.map((p) => (
+          <button
+            key={p.id}
+            onClick={() => {
+              selectPet(p.id);
+              onClose();
+            }}
+            className="flex w-full items-center gap-3 rounded-xl p-2 active:bg-black/5"
+          >
+            <PetAvatar path={p.photo_path} size={44} />
+            <span className="flex-1 text-right text-lg font-medium">{p.name}</span>
+            {p.id === pet?.id && <Check className="text-brand" />}
+          </button>
+        ))}
+        <Link href="/more/pet?new=1" onClick={onClose} className="flex items-center gap-3 rounded-xl p-2 text-brand">
+          <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-brand/10">
+            <Plus />
+          </span>
+          <span className="font-medium">הוספת כלב</span>
+        </Link>
+      </div>
+    </Sheet>
   );
 }
 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const [addOpen, setAddOpen] = useState(false);
+  const [petsOpen, setPetsOpen] = useState(false);
   const isTab = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col">
+    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col overflow-x-clip">
       <header className="sticky top-0 z-30 flex items-center justify-between bg-bg/90 px-3 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] backdrop-blur">
-        <PetPicker />
+        <PetButton onClick={() => setPetsOpen(true)} />
       </header>
 
       <main className="flex-1 px-4 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-1">{children}</main>
@@ -101,6 +106,8 @@ export function Shell({ children }: { children: ReactNode }) {
           ))}
         </div>
       </nav>
+
+      <PetSheet open={petsOpen} onClose={() => setPetsOpen(false)} />
 
       <Sheet open={addOpen} onClose={() => setAddOpen(false)} title="מה להוסיף?">
         <div className="grid grid-cols-2 gap-3">

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronLeft, Syringe, Utensils, Shield, IdCard, FileClock, Users } from "lucide-react";
 import { useApp } from "@/components/AppProvider";
 import { Badge, Button, Card, Empty, SectionTitle, Spinner } from "@/components/ui";
+import { PetPhoto } from "@/components/PetPhoto";
 import { InviteButtons } from "@/components/Invite";
 import { supabase } from "@/lib/supabase/client";
 import { upcomingItems, type UpcomingItem } from "@/lib/logic";
@@ -46,7 +47,7 @@ function useYearCosts(petId: string | undefined) {
 export default function HomePage() {
   const { pet, data, dataLoading, members, household } = useApp();
   const items = useMemo(
-    () => (pet ? upcomingItems({ pet, vaccinations: data.vaccinations, products: data.products, policies: data.policies }) : []),
+    () => (pet ? upcomingItems({ pet, vaccinations: data.vaccinations, products: data.products, policies: data.policies, claims: data.claims }) : []),
     [pet, data],
   );
   const costs = useYearCosts(pet?.id);
@@ -57,6 +58,8 @@ export default function HomePage() {
 
   return (
     <div>
+      <PetPhoto key={pet.id} pet={pet} />
+
       {members.length === 1 && (
         <Card className="mb-4 bg-brand/5">
           <div className="mb-2 flex items-center gap-2 font-bold">

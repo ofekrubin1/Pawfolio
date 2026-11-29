@@ -40,7 +40,7 @@ function VisitForm() {
   const [askClaim, setAskClaim] = useState<string | null>(null);
 
   const policy = activePolicy(data.policies);
-  const claim = id ? data.policies.flatMap((p) => p.insurance_claims).find((c) => c.vet_visit_id === id) : null;
+  const claim = id ? data.claims.find((c) => c.vet_visit_id === id) : null;
 
   if (id && !existing) return <p className="text-muted">הרשומה לא נמצאה</p>;
 

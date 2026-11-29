@@ -51,20 +51,32 @@ export function foodRunOut(p: FoodProduct): string | null {
   return end;
 }
 
-/** Average price per kg for each purchase (for spotting price rises). */
-export function pricePerKg(p: FoodProduct) {
-  if (!p.bag_kg) return [];
-  return [...p.food_purchases]
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .map((pu) => ({ date: pu.date, value: pu.price / (p.bag_kg! * pu.quantity) }));
+/**
+ * Money spent on food (all products): this month, this year, and the monthly average this year.
+ * The average counts from January, or from the first purchase ever if that was this year.
+ */
+export function foodSpending(products: FoodProduct[], today = todayISO()) {
+  const all = products.flatMap((p) => p.food_purchases).filter((p) => p.date <= today);
+  const sum = (prefix: string) => all.filter((p) => p.date.startsWith(prefix)).reduce((s, p) => s + Number(p.price), 0);
+  const first = all.reduce((min, p) => (p.date < min ? p.date : min), today);
+  const firstMonth = first.slice(0, 4) === today.slice(0, 4) ? Number(first.slice(5, 7)) : 1;
+  const year = sum(today.slice(0, 4));
+  return { month: sum(today.slice(0, 7)), year, average: year / (Number(today.slice(5, 7)) - firstMonth + 1) };
+}
+
+/** The policy that covered a given date, or null when none did. */
+export function policyOn(policies: Policy[], date: string) {
+  return (
+    [...policies]
+      .sort((a, b) => b.start_date.localeCompare(a.start_date))
+      .find((p) => p.start_date <= date && (!p.renewal_date || p.renewal_date >= date)) ?? null
+  );
 }
 
 /** The policy that covers today, else the newest one. */
 export function activePolicy(policies: Policy[], today = todayISO()) {
-  const sorted = [...policies].sort((a, b) => b.start_date.localeCompare(a.start_date));
-  return (
-    sorted.find((p) => p.start_date <= today && (!p.renewal_date || p.renewal_date >= today)) ?? sorted[0] ?? null
-  );
+  const newest = [...policies].sort((a, b) => b.start_date.localeCompare(a.start_date))[0];
+  return policyOn(policies, today) ?? newest ?? null;
 }
 
 export function claimStuckDays(c: Claim, today = todayISO()) {
@@ -89,10 +101,11 @@ type PetBundle = {
   vaccinations: Vaccination[];
   products: FoodProduct[];
   policies: Policy[];
+  claims: Claim[];
 };
 
 /** Everything coming up for one dog, most urgent first. */
-export function upcomingItems({ pet, vaccinations, products, policies }: PetBundle, today = todayISO()) {
+export function upcomingItems({ pet, vaccinations, products, policies, claims }: PetBundle, today = todayISO()) {
   const items: UpcomingItem[] = [];
 
   for (const v of latestPerType(vaccinations)) {
@@ -149,22 +162,21 @@ export function upcomingItems({ pet, vaccinations, products, policies }: PetBund
     }
   }
 
-  for (const pol of policies) {
-    for (const c of pol.insurance_claims) {
-      if (!OPEN_CLAIM_STATUSES.includes(c.status)) continue;
-      const stuck = claimStuckDays(c, today);
-      items.push({
-        key: `claim:${c.id}:${c.status}`,
-        kind: "claim",
-        petId: pet.id,
-        title: `תביעה ${CLAIM_STATUSES[c.status]}`,
-        detail: stuck > REMIND.claimStuck ? `בטיפול כבר ${stuck} ימים` : `${pol.company} · ₪${c.amount_claimed}`,
-        date: c.submitted_on ?? c.status_changed_at.slice(0, 10),
-        days: stuck > REMIND.claimStuck ? 0 : 999, // stuck claims go to the top, others after due dates
-        href: `/insurance/claim?id=${c.id}`,
-        tone: stuck > REMIND.claimStuck ? "red" : "blue",
-      });
-    }
+  for (const c of claims) {
+    if (!OPEN_CLAIM_STATUSES.includes(c.status)) continue;
+    const stuck = claimStuckDays(c, today);
+    const company = policies.find((p) => p.id === c.policy_id)?.company;
+    items.push({
+      key: `claim:${c.id}:${c.status}`,
+      kind: "claim",
+      petId: pet.id,
+      title: `תביעה ${CLAIM_STATUSES[c.status]}`,
+      detail: stuck > REMIND.claimStuck ? `בטיפול כבר ${stuck} ימים` : [company, `₪${c.amount_claimed}`].filter(Boolean).join(" · "),
+      date: c.submitted_on ?? c.status_changed_at.slice(0, 10),
+      days: stuck > REMIND.claimStuck ? 0 : 999, // stuck claims go to the top, others after due dates
+      href: `/insurance/claim?id=${c.id}`,
+      tone: stuck > REMIND.claimStuck ? "red" : "blue",
+    });
   }
 
   if (pet.license_renewal) {
