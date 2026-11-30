@@ -23,7 +23,7 @@ function ExpenseForm() {
   const { pet, data, refresh } = useApp();
   const existing = id ? data.expenses.find((e) => e.id === id) : null;
   const f = useForm({
-    category: existing?.category ?? "grooming",
+    category: existing?.category ?? "treats",
     amount: s(existing?.amount),
     date: existing?.date ?? todayISO(),
     note: s(existing?.note),

@@ -17,10 +17,10 @@ export function defaultIntervalDays(type: string) {
 export const FOOD_KINDS: Record<FoodKind, string> = { dry: "יבש", wet: "רטוב", treats: "חטיפים" };
 
 export const EXPENSE_CATEGORIES: Record<ExpenseCategory, string> = {
-  grooming: "מספרה",
   treats: "חטיפים",
   equipment: "ציוד",
   toys: "צעצועים",
+  grooming: "מספרה",
   boarding: "פנסיון",
   training: "אילוף",
   license: "רישיון",
