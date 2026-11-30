@@ -18,6 +18,7 @@ export const FOOD_KINDS: Record<FoodKind, string> = { dry: "יבש", wet: "רט�
 
 export const EXPENSE_CATEGORIES: Record<ExpenseCategory, string> = {
   grooming: "מספרה",
+  treats: "חטיפים",
   equipment: "ציוד",
   toys: "צעצועים",
   boarding: "פנסיון",

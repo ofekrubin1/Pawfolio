@@ -110,7 +110,7 @@ export type Policy = {
   renewal_date: string | null;
 };
 
-export type ExpenseCategory = "grooming" | "equipment" | "toys" | "boarding" | "training" | "license" | "other";
+export type ExpenseCategory = "grooming" | "treats" | "equipment" | "toys" | "boarding" | "training" | "license" | "other";
 
 export type Expense = {
   id: string;
