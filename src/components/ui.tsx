@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, type ReactNode, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { X } from "lucide-react";
+import { useEffect, useEffectEvent, useRef, type ReactNode, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
@@ -204,23 +205,104 @@ export function ErrorText({ children }: { children: ReactNode }) {
   );
 }
 
-/** Bottom sheet for choices on mobile. */
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title?: string; children: ReactNode }) {
+type SheetProps = { onClose: () => void; title?: string; children: ReactNode };
+
+/** Bottom sheet for choices on mobile. Closes by swiping down, the X, a tap on the dark area, or Escape. */
+export function Sheet({ open, ...props }: SheetProps & { open: boolean }) {
+  return open ? <OpenSheet {...props} /> : null;
+}
+
+const SWIPE_CLOSE_PX = 80;
+const FLICK_MIN_PX = 25;
+const FLICK_SPEED = 0.5; // px per ms
+
+function OpenSheet({ onClose, title, children }: SheetProps) {
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const close = useEffectEvent(onClose);
+
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const overlay = overlayRef.current!;
+    const panel = panelRef.current!;
+    const oldOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden"; // the page behind stays still
+
+    let start: { x: number; y: number; time: number } | null = null;
+    let mode: "undecided" | "swipe" | "scroll" = "undecided";
+    let dy = 0;
+
+    const reset = () => {
+      start = null;
+      dy = 0;
+      panel.style.transition = "transform 150ms";
+      panel.style.transform = "";
+    };
+    const onStart = (e: TouchEvent) => {
+      if (e.touches.length > 1) return reset();
+      start = { x: e.touches[0].clientX, y: e.touches[0].clientY, time: e.timeStamp };
+      mode = panel.contains(e.target as Node) ? "undecided" : "scroll";
+      dy = 0;
+    };
+    const onMove = (e: TouchEvent) => {
+      const inPanel = panel.contains(e.target as Node);
+      const canScroll = inPanel && panel.scrollHeight > panel.clientHeight;
+      if (start && mode === "undecided") {
+        const moveX = e.touches[0].clientX - start.x;
+        const moveY = e.touches[0].clientY - start.y;
+        if (moveX || moveY) mode = moveY > 0 && moveY > Math.abs(moveX) && panel.scrollTop <= 0 ? "swipe" : "scroll";
+      }
+      if (start && mode === "swipe") {
+        dy = Math.max(0, e.touches[0].clientY - start.y);
+        panel.style.transition = "none";
+        panel.style.transform = `translateY(${dy}px)`;
+      }
+      // iPhone ignores the overflow lock above, so also stop any move that isn't scrolling the sheet itself.
+      if ((mode === "swipe" || !canScroll) && e.cancelable) e.preventDefault();
+    };
+    const onEnd = (e: TouchEvent) => {
+      const speed = start ? dy / Math.max(1, e.timeStamp - start.time) : 0;
+      const shouldClose = mode === "swipe" && (dy > SWIPE_CLOSE_PX || (dy > FLICK_MIN_PX && speed > FLICK_SPEED));
+      if (shouldClose) close();
+      else reset();
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+
+    // Added by hand because React's onTouchMove can't call preventDefault (it is passive).
+    overlay.addEventListener("touchstart", onStart, { passive: true });
+    overlay.addEventListener("touchmove", onMove, { passive: false });
+    overlay.addEventListener("touchend", onEnd);
+    overlay.addEventListener("touchcancel", reset);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-  if (!open) return null;
+    return () => {
+      document.body.style.overflow = oldOverflow;
+      overlay.removeEventListener("touchstart", onStart);
+      overlay.removeEventListener("touchmove", onMove);
+      overlay.removeEventListener("touchend", onEnd);
+      overlay.removeEventListener("touchcancel", reset);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={onClose}>
+    <div
+      ref={overlayRef}
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div
-        className="w-full max-w-lg rounded-t-3xl bg-bg p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
-        onClick={(e) => e.stopPropagation()}
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="max-h-[80dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl bg-bg p-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
       >
-        <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-line" />
-        {title && <h2 className="mb-4 text-lg font-bold">{title}</h2>}
+        <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-line" />
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 className="text-lg font-bold">{title}</h2>
+          <button type="button" onClick={onClose} aria-label="סגירה" className="-me-2 rounded-full p-2 text-muted active:bg-black/5">
+            <X size={22} />
+          </button>
+        </div>
         {children}
       </div>
     </div>

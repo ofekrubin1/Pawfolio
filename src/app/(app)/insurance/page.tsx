@@ -11,13 +11,10 @@ import { activePolicy, claimStuckDays } from "@/lib/logic";
 import type { ClaimStatus } from "@/lib/types";
 
 const STATUS_TONE: Record<ClaimStatus, "gray" | "blue" | "amber" | "green" | "red"> = {
-  draft: "gray",
-  submitted: "blue",
   in_review: "amber",
   approved: "green",
   partial: "green",
   rejected: "red",
-  paid: "green",
 };
 
 export default function InsurancePage() {
@@ -50,7 +47,7 @@ export default function InsurancePage() {
         <span className="min-w-0">
           <span className="block truncate font-semibold">{visit?.reason || c.notes || "תביעה"}</span>
           <span className="text-xs text-muted">
-            {c.submitted_on ? `הוגשה ${fmtDate(c.submitted_on)}` : "לא הוגשה"}
+            {c.submitted_on ? `הוגשה ${fmtDate(c.submitted_on)}` : "ללא תאריך הגשה"}
             {stuck > 30 && ` · ${stuck} ימים בטיפול`}
             {(c.status === "approved" || c.status === "partial") && !c.amount_paid && " · עוד לא נרשם תשלום"}
           </span>

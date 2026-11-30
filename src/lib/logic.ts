@@ -81,7 +81,7 @@ export function activePolicy(policies: Policy[], today = todayISO()) {
 
 export function claimStuckDays(c: Claim, today = todayISO()) {
   if (c.status !== "in_review") return 0;
-  return -daysUntil(c.status_changed_at.slice(0, 10), today);
+  return -daysUntil(c.submitted_on ?? c.status_changed_at.slice(0, 10), today);
 }
 
 export type UpcomingItem = {

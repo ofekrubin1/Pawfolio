@@ -43,17 +43,14 @@ export const COST_COLORS: Record<CostCategory, string> = {
 };
 
 export const CLAIM_STATUSES: Record<ClaimStatus, string> = {
-  draft: "טיוטה",
-  submitted: "הוגשה",
   in_review: "בטיפול",
-  approved: "אושרה",
   partial: "אושרה חלקית",
   rejected: "נדחתה",
-  paid: "שולמה",
+  approved: "אושרה", // approved and paid
 };
 
 /** Still waiting for the insurer's answer. Every other status means the claim is closed. */
-export const OPEN_CLAIM_STATUSES: ClaimStatus[] = ["draft", "submitted", "in_review"];
+export const OPEN_CLAIM_STATUSES: ClaimStatus[] = ["in_review"];
 
 /** Reminder windows (days before). */
 export const REMIND = {

@@ -155,7 +155,7 @@ function VisitForm() {
 
       <Sheet open={!!askClaim} onClose={() => router.back()} title="להגיש לביטוח?">
         <p className="mb-4 text-muted">
-          תיפתח טיוטת תביעה ב{policy?.company} עם הסכום והקבלות של הביקור.
+          תיפתח תביעה חדשה ב{policy?.company} עם הסכום והקבלות של הביקור.
         </p>
         <div className="flex gap-2">
           <Button onClick={() => router.replace(`/insurance/claim?visit=${askClaim}`)} className="flex-1">

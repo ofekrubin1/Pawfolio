@@ -80,7 +80,7 @@ export type FoodProduct = {
   food_purchases: FoodPurchase[];
 };
 
-export type ClaimStatus = "draft" | "submitted" | "in_review" | "approved" | "partial" | "rejected" | "paid";
+export type ClaimStatus = "in_review" | "partial" | "rejected" | "approved";
 
 export type Claim = {
   id: string;

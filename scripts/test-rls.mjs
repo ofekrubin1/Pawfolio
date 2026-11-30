@@ -85,7 +85,17 @@ const { data: oldClaim, error: eOldClaim } = await B.c
   .select()
   .single();
 check("family adds a claim without a policy", !eOldClaim && oldClaim.policy_id === null, eOldClaim?.message);
+check("old status 'paid' is saved as approved", oldClaim?.status === "approved", oldClaim?.status);
 const { data: prevApp, error: ePrevApp } = await A.c.from("insurance_claims").insert({ policy_id: pol1.id, amount_claimed: 100 }).select().single();
+check("a new claim is in review by default", prevApp?.status === "in_review", prevApp?.status);
+const { data: wasDraft } = await A.c.from("insurance_claims").update({ status: "draft" }).eq("id", prevApp.id).select().single();
+check(
+  "old status 'draft' is saved as in review, without counting as a status change",
+  wasDraft?.status === "in_review" && wasDraft.status_changed_at === prevApp.status_changed_at,
+  JSON.stringify(wasDraft),
+);
+const { error: eStatus } = await A.c.from("insurance_claims").update({ status: "other" }).eq("id", prevApp.id);
+check("an unknown status is rejected", !!eStatus);
 check("claim sent without a dog (previous app version) gets the policy's dog", !ePrevApp && prevApp.pet_id === pet1.id, ePrevApp?.message);
 const { data: aRefunds } = await A.c.from("insurance_refunds").select("*");
 check("refund of a claim without a policy is counted", aRefunds?.length === 1 && Number(aRefunds[0].amount) === 400, JSON.stringify(aRefunds));

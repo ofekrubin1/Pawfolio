@@ -35,8 +35,8 @@ function ClaimForm() {
     policy_id: existing ? s(existing.policy_id) : policyFor(visit?.date ?? ""),
     vet_visit_id: existing?.vet_visit_id ?? visitParam ?? "",
     amount_claimed: s(existing?.amount_claimed ?? visit?.cost),
-    submitted_on: s(existing?.submitted_on),
-    status: existing?.status ?? "draft",
+    submitted_on: existing ? s(existing.submitted_on) : todayISO(),
+    status: existing?.status ?? "in_review",
     amount_paid: s(existing?.amount_paid),
     paid_on: s(existing?.paid_on),
     rejection_reason: s(existing?.rejection_reason),
@@ -47,6 +47,7 @@ function ClaimForm() {
     visit_cost: "",
   });
   const [policyPicked, setPolicyPicked] = useState(!!existing);
+  const [datePicked, setDatePicked] = useState(!!existing);
   const att = useAttachments("claim", id, "מסמכים נוספים");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -56,7 +57,7 @@ function ClaimForm() {
   const linkedVisit = data.visits.find((v) => v.id === f.values.vet_visit_id);
   const newVisit = f.values.vet_visit_id === NEW_VISIT;
   const status = f.values.status as ClaimStatus;
-  const showResult = ["approved", "partial", "paid"].includes(status);
+  const showResult = ["approved", "partial"].includes(status);
 
   /** The treatment date decides which policy covers the claim; without a visit, the submission date. */
   const suggestPolicy = (visitDate: string | undefined, submittedOn: string) => {
@@ -69,21 +70,21 @@ function ClaimForm() {
 
   const setStatus = (st: ClaimStatus) => {
     f.set("status", st);
-    // "Today" is a good guess when a claim moves forward now. A new claim that already has
-    // an answer is usually an old one, so its dates are left for the user to fill in.
-    const happeningNow = !!existing || st === "submitted" || st === "in_review";
-    if (happeningNow && st !== "draft" && !f.values.submitted_on) setSubmitted(todayISO());
-    if (existing && st === "paid" && !f.values.paid_on) f.set("paid_on", todayISO());
-    if (st === "paid" && !f.values.amount_paid) f.set("amount_paid", f.values.amount_claimed);
+    // A new claim is submitted today by default. But one that already has an answer is usually
+    // an old claim, so its dates are left for the user to fill in.
+    if (!datePicked) setSubmitted(st === "in_review" ? todayISO() : "");
+    if (existing && st === "approved" && !f.values.paid_on) f.set("paid_on", todayISO());
+    if (st === "approved" && !f.values.amount_paid) f.set("amount_paid", f.values.amount_claimed);
   };
 
   const save = async () => {
     const amountPaid = showResult ? num(f.values.amount_paid) : null;
     if (num(f.values.amount_claimed) === null) return setError("צריך סכום שנתבע");
     if (newVisit && !f.values.visit_date) return setError("צריך תאריך ביקור");
-    if (status !== "draft" && !f.values.submitted_on) return setError("צריך תאריך הגשה");
-    // Refunds are counted by payment date, so money without a date would not be counted.
-    if ((status === "paid" || amountPaid) && !f.values.paid_on) return setError("צריך תאריך תשלום");
+    if (!f.values.submitted_on) return setError("צריך תאריך הגשה");
+    // "Approved" means the money arrived. Refunds are counted by amount and payment date, so both are needed.
+    if (status === "approved" && amountPaid === null) return setError("צריך סכום שהתקבל");
+    if ((status === "approved" || amountPaid) && !f.values.paid_on) return setError("צריך תאריך תשלום");
     setBusy(true);
     setError("");
     try {
@@ -139,7 +140,7 @@ function ClaimForm() {
           />
           <p className="mt-1.5 text-xs text-muted">
             {OPEN_CLAIM_STATUSES.includes(status)
-              ? "התביעה פתוחה. כדי לסגור אותה בחרו: אושרה, אושרה חלקית, נדחתה או שולמה."
+              ? "התביעה פתוחה. כדי לסגור אותה בחרו: אושרה חלקית, נדחתה או אושרה."
               : "התביעה סגורה."}
           </p>
         </Field>
@@ -192,17 +193,24 @@ function ClaimForm() {
           <Field label="סכום שנתבע (₪)" required>
             <Input type="number" {...f.bind("amount_claimed")} />
           </Field>
-          <Field label="תאריך הגשה">
-            <Input type="date" value={f.values.submitted_on} onChange={(e) => setSubmitted(e.target.value)} />
+          <Field label="תאריך הגשה" required>
+            <Input
+              type="date"
+              value={f.values.submitted_on}
+              onChange={(e) => {
+                setDatePicked(true);
+                setSubmitted(e.target.value);
+              }}
+            />
           </Field>
         </div>
 
         {showResult && (
           <div className="grid grid-cols-2 gap-3">
-            <Field label="סכום שהתקבל (₪)">
+            <Field label="סכום שהתקבל (₪)" required={status === "approved"}>
               <Input type="number" {...f.bind("amount_paid")} />
             </Field>
-            <Field label="תאריך תשלום">
+            <Field label="תאריך תשלום" required={status === "approved"}>
               <Input type="date" {...f.bind("paid_on")} />
             </Field>
           </div>
