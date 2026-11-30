@@ -215,14 +215,18 @@ export function Sheet({ open, ...props }: SheetProps & { open: boolean }) {
 const SWIPE_CLOSE_PX = 80;
 const FLICK_MIN_PX = 25;
 const FLICK_SPEED = 0.5; // px per ms
+const SLIDE_MS = 300;
 
 function OpenSheet({ onClose, title, children }: SheetProps) {
   const overlayRef = useRef<HTMLDivElement>(null);
+  const dimRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const close = useEffectEvent(onClose);
+  const removeSheet = useEffectEvent(onClose);
+  const slideClosed = useRef(() => {});
 
   useEffect(() => {
     const overlay = overlayRef.current!;
+    const dim = dimRef.current!; // its own layer: changing only opacity and transform keeps the slide smooth
     const panel = panelRef.current!;
     const oldOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden"; // the page behind stays still
@@ -230,20 +234,52 @@ function OpenSheet({ onClose, title, children }: SheetProps) {
     let start: { x: number; y: number; time: number } | null = null;
     let mode: "undecided" | "swipe" | "scroll" = "undecided";
     let dy = 0;
+    let closing = false;
+
+    const slideMs = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : SLIDE_MS;
+    let animations = [
+      panel.animate({ transform: ["translateY(100%)", "translateY(0)"] }, { duration: slideMs, easing: "ease-out" }),
+      dim.animate({ opacity: [0, 1] }, { duration: slideMs }),
+    ];
+
+    /** Slides down from wherever the sheet is now, and removes it only once it is fully off screen. */
+    const slideDown = () => {
+      if (closing) return; // closing twice would run onClose twice
+      closing = true;
+      const from = { transform: getComputedStyle(panel).transform, opacity: Number(getComputedStyle(dim).opacity) };
+      animations.forEach((a) => a.cancel());
+      panel.style.transition = dim.style.transition = "none";
+      panel.style.pointerEvents = "none"; // no taps on options that are sliding away
+      const timing = { duration: slideMs, easing: "cubic-bezier(0.3, 0.3, 0.4, 1)", fill: "forwards" } as const;
+      animations = [
+        panel.animate({ transform: [from.transform, "translateY(100%)"] }, timing),
+        dim.animate({ opacity: [from.opacity, 0] }, timing),
+      ];
+      animations[0].onfinish = () => removeSheet();
+    };
+    slideClosed.current = slideDown;
 
     const reset = () => {
+      if (closing) return;
       start = null;
       dy = 0;
-      panel.style.transition = "transform 150ms";
+      panel.style.transition = "transform 200ms ease-out";
+      dim.style.transition = "opacity 200ms";
       panel.style.transform = "";
+      dim.style.opacity = "";
     };
     const onStart = (e: TouchEvent) => {
+      if (closing) return;
       if (e.touches.length > 1) return reset();
       start = { x: e.touches[0].clientX, y: e.touches[0].clientY, time: e.timeStamp };
       mode = panel.contains(e.target as Node) ? "undecided" : "scroll";
       dy = 0;
     };
     const onMove = (e: TouchEvent) => {
+      if (closing) {
+        if (e.cancelable) e.preventDefault();
+        return;
+      }
       const inPanel = panel.contains(e.target as Node);
       const canScroll = inPanel && panel.scrollHeight > panel.clientHeight;
       if (start && mode === "undecided") {
@@ -253,8 +289,10 @@ function OpenSheet({ onClose, title, children }: SheetProps) {
       }
       if (start && mode === "swipe") {
         dy = Math.max(0, e.touches[0].clientY - start.y);
-        panel.style.transition = "none";
+        animations.forEach((a) => a.cancel()); // the finger takes over from the opening slide
+        panel.style.transition = dim.style.transition = "none";
         panel.style.transform = `translateY(${dy}px)`;
+        dim.style.opacity = String(Math.max(0, 1 - dy / panel.offsetHeight));
       }
       // iPhone ignores the overflow lock above, so also stop any move that isn't scrolling the sheet itself.
       if ((mode === "swipe" || !canScroll) && e.cancelable) e.preventDefault();
@@ -262,10 +300,10 @@ function OpenSheet({ onClose, title, children }: SheetProps) {
     const onEnd = (e: TouchEvent) => {
       const speed = start ? dy / Math.max(1, e.timeStamp - start.time) : 0;
       const shouldClose = mode === "swipe" && (dy > SWIPE_CLOSE_PX || (dy > FLICK_MIN_PX && speed > FLICK_SPEED));
-      if (shouldClose) close();
+      if (shouldClose) slideDown();
       else reset();
     };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && slideDown();
 
     // Added by hand because React's onTouchMove can't call preventDefault (it is passive).
     overlay.addEventListener("touchstart", onStart, { passive: true });
@@ -274,6 +312,8 @@ function OpenSheet({ onClose, title, children }: SheetProps) {
     overlay.addEventListener("touchcancel", reset);
     window.addEventListener("keydown", onKey);
     return () => {
+      animations.forEach((a) => a.cancel());
+      panel.style.pointerEvents = panel.style.transform = dim.style.opacity = "";
       document.body.style.overflow = oldOverflow;
       overlay.removeEventListener("touchstart", onStart);
       overlay.removeEventListener("touchmove", onMove);
@@ -286,20 +326,20 @@ function OpenSheet({ onClose, title, children }: SheetProps) {
   return (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      className="fixed inset-0 z-50 flex items-end justify-center overflow-hidden"
     >
+      <div ref={dimRef} className="absolute inset-0 bg-black/40 will-change-[opacity]" onClick={() => slideClosed.current()} />
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="max-h-[80dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl bg-bg p-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
+        className="relative max-h-[80dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl bg-bg will-change-transform p-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
       >
         <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-line" />
         <div className="mb-3 flex items-center justify-between gap-2">
           <h2 className="text-lg font-bold">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="סגירה" className="-me-2 rounded-full p-2 text-muted active:bg-black/5">
+          <button type="button" onClick={() => slideClosed.current()} aria-label="סגירה" className="-me-2 rounded-full p-2 text-muted active:bg-black/5">
             <X size={22} />
           </button>
         </div>
