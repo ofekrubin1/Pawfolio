@@ -2,13 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, Syringe, Utensils, Shield, IdCard, FileClock, Users } from "lucide-react";
+import { ChevronLeft, Syringe, Utensils, Shield, IdCard, FileClock, Users, Wallet } from "lucide-react";
 import { useApp } from "@/components/AppProvider";
 import { Badge, Button, Card, Empty, SectionTitle, Spinner } from "@/components/ui";
 import { PetPhoto } from "@/components/PetPhoto";
 import { InviteButtons } from "@/components/Invite";
 import { supabase } from "@/lib/supabase/client";
-import { upcomingItems, type UpcomingItem } from "@/lib/logic";
+import { sitterBalance, upcomingItems, type UpcomingItem } from "@/lib/logic";
 import { fmtDate, fmtDaysLeft, fmtMoney, fmtMonth, todayISO } from "@/lib/format";
 
 const KIND_ICON: Record<UpcomingItem["kind"], typeof Syringe> = {
@@ -45,7 +45,8 @@ function useYearCosts(petId: string | undefined) {
 }
 
 export default function HomePage() {
-  const { pet, data, dataLoading, members, household } = useApp();
+  const { pet, data, dataLoading, members, household, sitter } = useApp();
+  const owed = sitterBalance(sitter, household);
   const items = useMemo(
     () => (pet ? upcomingItems({ pet, vaccinations: data.vaccinations, products: data.products, policies: data.policies, claims: data.claims }) : []),
     [pet, data],
@@ -74,6 +75,19 @@ export default function HomePage() {
       )}
 
       <SectionTitle>מה הבא</SectionTitle>
+      {owed.due && (
+        <Card href="/expense?category=dogsitter" className="mb-2 flex items-center gap-3 !py-3">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-700">
+            <Wallet size={20} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-semibold">לשלם לדוגיסיטר {fmtMoney(owed.total)}</span>
+            <span className="text-sm text-muted">{owed.count === 1 ? "הגעה אחת" : `${owed.count} הגעות`} שלא שולמו</span>
+          </span>
+          <Badge tone="red">לתשלום</Badge>
+          <ChevronLeft size={18} className="text-muted" />
+        </Card>
+      )}
       {data.vaccinations.length === 0 ? (
         <Empty action={<Button href="/health/initial">הוספת חיסונים אחרונים</Button>}>
           כדי שהתזכורות יעבדו, הוסיפו את החיסון האחרון מכל סוג

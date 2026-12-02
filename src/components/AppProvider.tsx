@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { usePathname, useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase/client";
-import type { Household, Member, Pet, PetData } from "@/lib/types";
+import type { Expense, Household, Member, Pet, PetData } from "@/lib/types";
 import { Spinner } from "./ui";
 
 type Ctx = {
@@ -17,7 +17,9 @@ type Ctx = {
   selectPet: (id: string) => void;
   data: PetData;
   dataLoading: boolean;
-  /** Reload the selected dog's records after a change. */
+  /** The family's dog sitter visits that are not paid yet (all dogs). */
+  sitter: Expense[];
+  /** Reload the selected dog's records (and the dog sitter balance) after a change. */
   refresh: () => Promise<void>;
   /** Reload family, members and dogs. */
   refreshFamily: () => Promise<void>;
@@ -64,6 +66,10 @@ export async function loadPetData(petId: string): Promise<PetData> {
   };
 }
 
+function loadUnpaidSitter() {
+  return supabase().from("expenses").select("*").eq("category", "dogsitter").is("paid_on", null).order("date");
+}
+
 export function AppProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const path = usePathname();
@@ -75,6 +81,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const petData = petId ? byPet[petId] : undefined;
   const data = petData ?? EMPTY;
   const dataLoading = petId !== null && !petData;
+  const [sitter, setSitter] = useState<Expense[]>([]);
 
   const loadFamily = useCallback(async () => {
     const db = supabase();
@@ -110,8 +117,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     if (!petId) return;
-    const fresh = await loadPetData(petId);
+    const [fresh, unpaid] = await Promise.all([loadPetData(petId), loadUnpaidSitter()]);
     setByPet((all) => ({ ...all, [petId]: fresh }));
+    if (!unpaid.error) setSitter(unpaid.data ?? []);
   }, [petId]);
 
   useEffect(() => {
@@ -138,10 +146,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         selectPet,
         data,
         dataLoading,
+        sitter,
         refresh,
         refreshFamily: loadFamily,
       },
-    [state, petId, selectPet, data, dataLoading, refresh, loadFamily],
+    [state, petId, selectPet, data, dataLoading, sitter, refresh, loadFamily],
   );
 
   if (!value) return <Spinner />;

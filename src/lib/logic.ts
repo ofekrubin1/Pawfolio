@@ -105,6 +105,13 @@ type PetBundle = {
 };
 
 /** Everything coming up for one dog, most urgent first. */
+/** What the family owes the dog sitter: every visit not marked paid, across all the family's dogs. */
+export function sitterBalance(unpaid: { amount: number }[], household: { sitter_pay_at: number | null }) {
+  const total = Math.round(unpaid.reduce((s, e) => s + Number(e.amount), 0) * 100) / 100;
+  const payAt = household.sitter_pay_at === null ? null : Number(household.sitter_pay_at);
+  return { total, count: unpaid.length, payAt, due: payAt !== null && total > 0 && total >= payAt };
+}
+
 export function upcomingItems({ pet, vaccinations, products, policies, claims }: PetBundle, today = todayISO()) {
   const items: UpcomingItem[] = [];
 

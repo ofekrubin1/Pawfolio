@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "@/components/AppProvider";
 import { useAttachments } from "@/components/Attachments";
 import { FormPage } from "@/components/FormPage";
+import { SitterBox } from "@/components/SitterBox";
 import { Button, Card, Chips, ErrorText, Field, FormActions, Input, PageTitle, SectionTitle, Textarea } from "@/components/ui";
 import { EXPENSE_CATEGORIES } from "@/lib/constants";
 import { fmtDate, fmtMoney, num, str, todayISO } from "@/lib/format";
@@ -20,11 +21,14 @@ export default function ExpensePage() {
 function ExpenseForm() {
   const router = useRouter();
   const id = useSearchParams().get("id");
-  const { pet, data, refresh } = useApp();
+  const asked = useSearchParams().get("category");
+  const { pet, data, refresh, household } = useApp();
   const existing = id ? data.expenses.find((e) => e.id === id) : null;
+  const startCategory = existing?.category ?? (asked && asked in EXPENSE_CATEGORIES ? (asked as ExpenseCategory) : "treats");
   const f = useForm({
-    category: existing?.category ?? "treats",
-    amount: s(existing?.amount),
+    category: startCategory,
+    amount: s(existing ? existing.amount : startCategory === "dogsitter" ? household.sitter_price : null),
+    paid: existing?.paid_on ? "yes" : "no",
     date: existing?.date ?? todayISO(),
     note: s(existing?.note),
   });
@@ -45,6 +49,7 @@ function ExpenseForm() {
         amount,
         date: f.values.date || todayISO(),
         note: str(f.values.note),
+        paid_on: f.values.category === "dogsitter" && f.values.paid === "yes" ? (existing?.paid_on ?? todayISO()) : null,
       });
       await att.save(newId);
       await refresh();
@@ -70,10 +75,15 @@ function ExpenseForm() {
         <Field label="קטגוריה" group>
           <Chips<ExpenseCategory>
             value={f.values.category as ExpenseCategory}
-            onChange={(v) => f.set("category", v)}
+            onChange={(v) => {
+              f.set("category", v);
+              // A dog sitter visit usually costs the same: fill the family's price if nothing was typed.
+              if (v === "dogsitter" && !f.values.amount.trim() && household.sitter_price) f.set("amount", String(household.sitter_price));
+            }}
             options={(Object.keys(EXPENSE_CATEGORIES) as ExpenseCategory[]).map((k) => ({ value: k, label: EXPENSE_CATEGORIES[k] }))}
           />
         </Field>
+        {f.values.category === "dogsitter" && !existing && <SitterBox />}
         <div className="grid grid-cols-2 gap-3">
           <Field label="סכום (₪)" required>
             <Input type="number" {...f.bind("amount")} autoFocus={!existing} />
@@ -82,6 +92,18 @@ function ExpenseForm() {
             <Input type="date" {...f.bind("date")} />
           </Field>
         </div>
+        {f.values.category === "dogsitter" && (
+          <Field label="תשלום לדוגיסיטר" group>
+            <Chips<"no" | "yes">
+              value={f.values.paid as "no" | "yes"}
+              onChange={(v) => f.set("paid", v)}
+              options={[
+                { value: "no", label: "עוד לא שולם" },
+                { value: "yes", label: existing?.paid_on ? `שולם ${fmtDate(existing.paid_on)}` : "שולם" },
+              ]}
+            />
+          </Field>
+        )}
         <Field label="הערה">
           <Textarea {...f.bind("note")} />
         </Field>
@@ -107,6 +129,7 @@ function ExpenseForm() {
               <Link key={e.id} href={`/expense?id=${e.id}`} className="flex justify-between rounded-lg px-2 py-2 text-sm active:bg-black/5">
                 <span>
                   {EXPENSE_CATEGORIES[e.category]}
+                  {e.category === "dogsitter" && !e.paid_on && <span className="text-danger"> · לא שולם</span>}
                   {e.note && <span className="text-muted"> · {e.note}</span>}
                   <span className="text-muted"> · {fmtDate(e.date)}</span>
                 </span>

@@ -134,6 +134,24 @@ check("C cannot download family 1 files", !cDl);
 const { data: bDl } = await B.c.storage.from("attachments").download(`${h1.id}/files/t.txt`);
 check("B downloads family files", !!bDl);
 
+// Dog sitter: settings any member may change, paying only the own family's visits
+const { error: eSitB } = await B.c.rpc("set_sitter_settings", { p_price: 50, p_pay_at: 200 });
+const { data: h1Sit } = await A.c.from("households").select("sitter_price, sitter_pay_at").eq("id", h1.id).single();
+check("any member sets the dog sitter price and pay amount", !eSitB && Number(h1Sit?.sitter_price) === 50 && Number(h1Sit?.sitter_pay_at) === 200, eSitB?.message);
+const { error: eSitBad } = await A.c.rpc("set_sitter_settings", { p_price: -5, p_pay_at: 200 });
+check("dog sitter price must be above 0", !!eSitBad);
+const { error: eSitAnon } = await anon.rpc("set_sitter_settings", { p_price: 1, p_pay_at: 1 });
+check("signed-out visitor cannot change dog sitter settings", !!eSitAnon);
+await C.c.rpc("set_sitter_settings", { p_price: 99, p_pay_at: 999 });
+const { data: h1Sit2 } = await A.c.from("households").select("sitter_price").eq("id", h1.id).single();
+check("other family's settings don't touch family 1", Number(h1Sit2?.sitter_price) === 50);
+const { data: visit } = await A.c.from("expenses").insert({ pet_id: pet1.id, category: "dogsitter", amount: 50, date: "2026-12-01" }).select().single();
+const { data: cPaid } = await C.c.from("expenses").update({ paid_on: "2026-12-02" }).eq("id", visit?.id).select();
+const { data: visitAfter } = await A.c.from("expenses").select("paid_on").eq("id", visit?.id).single();
+check("C cannot mark family 1's dog sitter visit paid", (cPaid ?? []).length === 0 && visitAfter?.paid_on === null);
+const { data: bPaid } = await B.c.from("expenses").update({ paid_on: "2026-12-02" }).eq("id", visit?.id).select();
+check("B marks the family's dog sitter visit paid", bPaid?.[0]?.paid_on === "2026-12-02");
+
 // Emergency card
 const token = crypto.randomUUID();
 await A.c.from("pets").update({ emergency_token: token, vet_phone: "050-1234567" }).eq("id", pet1.id);

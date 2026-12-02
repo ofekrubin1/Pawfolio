@@ -1,4 +1,12 @@
-export type Household = { id: string; name: string; join_code: string; created_by: string | null };
+export type Household = {
+  id: string;
+  name: string;
+  join_code: string;
+  created_by: string | null;
+  /** Price of one dog sitter visit, and the balance at which the family pays the sitter. */
+  sitter_price: number | null;
+  sitter_pay_at: number | null;
+};
 
 export type Member = {
   household_id: string;
@@ -110,7 +118,7 @@ export type Policy = {
   renewal_date: string | null;
 };
 
-export type ExpenseCategory = "grooming" | "treats" | "equipment" | "toys" | "boarding" | "training" | "license" | "other";
+export type ExpenseCategory = "grooming" | "treats" | "dogsitter" | "equipment" | "toys" | "boarding" | "training" | "license" | "other";
 
 export type Expense = {
   id: string;
@@ -119,6 +127,8 @@ export type Expense = {
   category: ExpenseCategory;
   amount: number;
   note: string | null;
+  /** Dog sitter visits only: when the sitter was paid. Empty = still owed. */
+  paid_on: string | null;
 };
 
 export type Attachment = {
