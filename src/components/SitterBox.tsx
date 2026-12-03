@@ -10,8 +10,11 @@ import { s } from "@/lib/db";
 import { supabase } from "@/lib/supabase/client";
 
 /** The family's running balance with the dog sitter: how much is owed, paying it, and its settings. */
-/** `link`: also show a link to the full dog sitter page (all visits and payments). */
-export function SitterBox({ link }: { link?: boolean }) {
+/**
+ * `link`: also show a link to the full dog sitter page (all visits and payments).
+ * `onPrice`: called with the new price after the settings are saved.
+ */
+export function SitterBox({ link, onPrice }: { link?: boolean; onPrice?: (price: number | null) => void }) {
   const { household, sitter, refresh } = useApp();
   const b = sitterBalance(sitter, household);
   const [busy, setBusy] = useState(false);
@@ -44,7 +47,7 @@ export function SitterBox({ link }: { link?: boolean }) {
       <p className="mt-1 text-sm">
         <span className="text-lg font-bold">{fmtMoney(b.total)}</span>
         {b.payAt && <span className="text-muted"> מתוך {fmtMoney(b.payAt)}</span>}
-        <span className="text-muted"> · {b.count === 1 ? "הגעה אחת" : `${b.count} הגעות`} שלא שולמו</span>
+        <span className="text-muted"> · {b.count === 1 ? "ביקור אחד" : `${b.count} ביקורים`} שלא שולמו</span>
       </p>
       {b.payAt && (
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-line" aria-hidden>
@@ -53,13 +56,13 @@ export function SitterBox({ link }: { link?: boolean }) {
       )}
       {b.due && <p className="mt-2 text-sm font-semibold text-danger">הגיע הזמן לשלם לדוגיסיטר</p>}
       <p className="mt-2 text-xs text-muted">
-        {household.sitter_price ? `${fmtMoney(household.sitter_price)} להגעה` : "לא הוגדר מחיר להגעה"}
+        {household.sitter_price ? `${fmtMoney(household.sitter_price)} לביקור` : "לא הוגדר מחיר לביקור"}
         {" · "}
         {b.payAt ? `משלמים כשמגיעים ל-${fmtMoney(b.payAt)}` : "לא הוגדר סכום לתשלום"}
       </p>
       {link && (
         <Link href="/expense/sitter" className="mt-2 inline-block text-sm font-medium text-brand">
-          כל ההגעות והתשלומים
+          כל הביקורים והתשלומים
         </Link>
       )}
       <ErrorText>{error}</ErrorText>
@@ -69,13 +72,18 @@ export function SitterBox({ link }: { link?: boolean }) {
         </Button>
       )}
       <Sheet open={editing} onClose={() => setEditing(false)} title="הגדרות דוגיסיטר">
-        <SitterSettings onDone={() => setEditing(false)} />
+        <SitterSettings
+          onDone={(price) => {
+            setEditing(false);
+            onPrice?.(price);
+          }}
+        />
       </Sheet>
     </Card>
   );
 }
 
-function SitterSettings({ onDone }: { onDone: () => void }) {
+function SitterSettings({ onDone }: { onDone: (price: number | null) => void }) {
   const { household, refreshFamily } = useApp();
   const [price, setPrice] = useState(s(household.sitter_price));
   const [payAt, setPayAt] = useState(s(household.sitter_pay_at));
@@ -94,13 +102,13 @@ function SitterSettings({ onDone }: { onDone: () => void }) {
       return;
     }
     await refreshFamily();
-    onDone();
+    onDone(p);
   };
 
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted">ההגדרות משותפות לכל המשפחה.</p>
-      <Field label="מחיר להגעה (₪)" hint="ימולא אוטומטית בכל הגעה חדשה">
+      <Field label="מחיר לביקור (₪)" hint="ממלא מראש את הסכום בכל ביקור חדש. אפשר לשנות אותו בביקור מסוים.">
         <Input type="number" value={price} onChange={(e) => setPrice(e.target.value)} />
       </Field>
       <Field label="משלמים כשמגיעים ל- (₪)" hint="כשהקופה מגיעה לסכום הזה תופיע תזכורת במסך הבית">

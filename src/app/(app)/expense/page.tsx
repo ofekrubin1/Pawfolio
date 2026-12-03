@@ -84,7 +84,16 @@ function ExpenseForm() {
             options={(Object.keys(EXPENSE_CATEGORIES) as ExpenseCategory[]).map((k) => ({ value: k, label: EXPENSE_CATEGORIES[k] }))}
           />
         </Field>
-        {f.values.category === "dogsitter" && !existing && <SitterBox link />}
+        {f.values.category === "dogsitter" && !existing && (
+          <SitterBox
+            link
+            onPrice={(price) => {
+              // The price was just set: use it unless another amount was typed
+              const amount = f.values.amount.trim();
+              if (price && (!amount || amount === s(household.sitter_price))) f.set("amount", String(price));
+            }}
+          />
+        )}
         <div className="grid grid-cols-2 gap-3">
           <Field label="סכום (₪)" required>
             <Input type="number" {...f.bind("amount")} autoFocus={!existing} />

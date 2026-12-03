@@ -82,7 +82,7 @@ export default function HomePage() {
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate font-semibold">לשלם לדוגיסיטר {fmtMoney(owed.total)}</span>
-            <span className="text-sm text-muted">{owed.count === 1 ? "הגעה אחת" : `${owed.count} הגעות`} שלא שולמו</span>
+            <span className="text-sm text-muted">{owed.count === 1 ? "ביקור אחד" : `${owed.count} ביקורים`} שלא שולמו</span>
           </span>
           <Badge tone="red">לתשלום</Badge>
           <ChevronLeft size={18} className="text-muted" />
@@ -147,7 +147,7 @@ export default function HomePage() {
             </div>
             <div className="text-left text-sm text-muted">
               {owed.payAt && <div>מתוך {fmtMoney(owed.payAt)}</div>}
-              <div>{owed.count === 1 ? "הגעה אחת" : `${owed.count} הגעות`} שלא שולמו</div>
+              <div>{owed.count === 1 ? "ביקור אחד" : `${owed.count} ביקורים`} שלא שולמו</div>
             </div>
             <ChevronLeft size={18} className="shrink-0 text-muted" />
           </Card>

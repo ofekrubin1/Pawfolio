@@ -61,7 +61,7 @@ export default function SitterPage() {
         action={
           <Button href="/expense?category=dogsitter" variant="secondary" className="text-sm">
             <Plus size={16} />
-            הגעה
+            ביקור
           </Button>
         }
       >
@@ -69,9 +69,9 @@ export default function SitterPage() {
       </PageTitle>
       <SitterBox />
 
-      <SectionTitle>הגעות שלא שולמו</SectionTitle>
+      <SectionTitle>ביקורים שלא שולמו</SectionTitle>
       {sitter.length === 0 ? (
-        <Card className="text-center text-sm text-muted">אין הגעות שמחכות לתשלום</Card>
+        <Card className="text-center text-sm text-muted">אין ביקורים שמחכים לתשלום</Card>
       ) : (
         <Card className="!p-2">
           {[...sitter].reverse().map((e) => visit(e))}

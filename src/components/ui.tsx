@@ -70,15 +70,44 @@ export function Field({
 const inputCls =
   "w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-base outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:opacity-60";
 
+/**
+ * Puts the cursor after the text when a field is entered, so the old value is easy to delete.
+ * Phones place the cursor where the finger landed (often before the text) right after focus,
+ * so this runs on the next frame and again a moment later.
+ */
+function cursorToEnd(el: HTMLInputElement | HTMLTextAreaElement) {
+  const move = () => {
+    // Leave it alone once text is selected (select all, or typing that replaces a selection).
+    if (document.activeElement !== el || el.selectionStart !== el.selectionEnd) return;
+    const end = el.value.length;
+    try {
+      el.setSelectionRange(end, end);
+    } catch {} // some field types (email) don't support it
+  };
+  // Not right away: whatever selects the text on focus (select all) gets to run first.
+  requestAnimationFrame(move);
+  setTimeout(move, 80);
+}
+
+const TEXT_TYPES = [undefined, "text", "number", "tel", "email", "search", "url"];
+
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
+  // A real number field doesn't let the page move the cursor, so numbers are text fields
+  // that open the number keyboard (values are read with num(), which accepts "." and ",").
   const numeric = props.type === "number";
+  const textLike = TEXT_TYPES.includes(props.type);
   return (
     <input
       {...props}
+      type={numeric ? "text" : props.type}
       inputMode={props.inputMode ?? (numeric ? "decimal" : undefined)}
-      step={props.step ?? (numeric ? "any" : undefined)}
+      autoComplete={props.autoComplete ?? (numeric ? "off" : undefined)}
       dir={props.dir ?? (numeric || props.type === "tel" || props.type === "date" ? "ltr" : undefined)}
       className={cx(inputCls, (numeric || props.type === "date") && "text-right", props.className)}
+      onFocus={(e) => {
+        props.onFocus?.(e);
+        if (textLike) cursorToEnd(e.currentTarget);
+      }}
     />
   );
 }
@@ -88,7 +117,17 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
 }
 
 export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea rows={2} {...props} className={cx(inputCls, props.className)} />;
+  return (
+    <textarea
+      rows={2}
+      {...props}
+      className={cx(inputCls, props.className)}
+      onFocus={(e) => {
+        props.onFocus?.(e);
+        cursorToEnd(e.currentTarget);
+      }}
+    />
+  );
 }
 
 type BtnProps = {
