@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "@/components/AppProvider";
+import { useGoBack } from "@/components/goBack";
 import { useAttachments } from "@/components/Attachments";
 import { FormPage } from "@/components/FormPage";
 import { Button, ErrorText, Field, FormActions, Input, PageTitle, Select, Spinner } from "@/components/ui";
@@ -16,6 +17,7 @@ export default function PurchasePage() {
 
 function PurchaseForm() {
   const router = useRouter();
+  const goBack = useGoBack("/food");
   const params = useSearchParams();
   const id = params.get("id");
   const { data, refresh } = useApp();
@@ -60,7 +62,7 @@ function PurchaseForm() {
       });
       await att.save(newId);
       await refresh();
-      router.back();
+      goBack();
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);

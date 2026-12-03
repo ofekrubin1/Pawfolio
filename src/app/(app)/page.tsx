@@ -76,7 +76,7 @@ export default function HomePage() {
 
       <SectionTitle>מה הבא</SectionTitle>
       {owed.due && (
-        <Card href="/expense?category=dogsitter" className="mb-2 flex items-center gap-3 !py-3">
+        <Card href="/expense/sitter" className="mb-2 flex items-center gap-3 !py-3">
           <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-700">
             <Wallet size={20} />
           </span>
@@ -136,6 +136,23 @@ export default function HomePage() {
           <div className="h-14" />
         )}
       </Card>
+
+      {(owed.count > 0 || household.sitter_price || household.sitter_pay_at) && (
+        <>
+          <SectionTitle>דוגיסיטר</SectionTitle>
+          <Card href="/expense/sitter" className="flex items-center justify-between gap-3">
+            <div>
+              <div className="text-sm text-muted">חוב לדוגיסיטר</div>
+              <div className={owed.due ? "text-2xl font-bold text-danger" : "text-2xl font-bold"}>{fmtMoney(owed.total)}</div>
+            </div>
+            <div className="text-left text-sm text-muted">
+              {owed.payAt && <div>מתוך {fmtMoney(owed.payAt)}</div>}
+              <div>{owed.count === 1 ? "הגעה אחת" : `${owed.count} הגעות`} שלא שולמו</div>
+            </div>
+            <ChevronLeft size={18} className="shrink-0 text-muted" />
+          </Card>
+        </>
+      )}
 
       <div className="mt-5 grid grid-cols-2 gap-3">
         <QuickLink href="/more/emergency" label="כרטיס חירום" />

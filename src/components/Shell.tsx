@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTrackNavigation } from "./goBack";
 import { useState, type ReactNode } from "react";
 import { ChevronDown, HeartPulse, Home, MoreHorizontal, Plus, Shield, Syringe, Stethoscope, Utensils, Receipt, Scale, Check } from "lucide-react";
 import { useApp } from "./AppProvider";
@@ -69,6 +70,7 @@ function PetSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
+  useTrackNavigation();
   const [addOpen, setAddOpen] = useState(false);
   const [petsOpen, setPetsOpen] = useState(false);
   const isTab = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FileText } from "lucide-react";
 import { useApp } from "@/components/AppProvider";
+import { useGoBack } from "@/components/goBack";
 import { useAttachments } from "@/components/Attachments";
 import { FormPage } from "@/components/FormPage";
 import { Badge, Button, Card, ErrorText, Field, FormActions, Input, PageTitle, Sheet, Textarea } from "@/components/ui";
@@ -20,6 +21,7 @@ export default function VisitPage() {
 
 function VisitForm() {
   const router = useRouter();
+  const goBack = useGoBack("/health");
   const id = useSearchParams().get("id");
   const { pet, data, refresh } = useApp();
   const existing = id ? data.visits.find((v) => v.id === id) : null;
@@ -73,7 +75,7 @@ function VisitForm() {
       if (!id && policy && (num(f.values.cost) ?? 0) > 0) {
         setAskClaim(newId);
         setBusy(false);
-      } else router.back();
+      } else goBack();
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -153,7 +155,7 @@ function VisitForm() {
         )}
       </FormActions>
 
-      <Sheet open={!!askClaim} onClose={() => router.back()} title="להגיש לביטוח?">
+      <Sheet open={!!askClaim} onClose={() => goBack()} title="להגיש לביטוח?">
         <p className="mb-4 text-muted">
           תיפתח תביעה חדשה ב{policy?.company} עם הסכום והקבלות של הביקור.
         </p>
@@ -161,7 +163,7 @@ function VisitForm() {
           <Button onClick={() => router.replace(`/insurance/claim?visit=${askClaim}`)} className="flex-1">
             כן, פתח תביעה
           </Button>
-          <Button variant="secondary" onClick={() => router.back()} className="flex-1">
+          <Button variant="secondary" onClick={() => goBack()} className="flex-1">
             לא עכשיו
           </Button>
         </div>

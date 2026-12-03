@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "@/components/AppProvider";
+import { useGoBack } from "@/components/goBack";
 import { useAttachments } from "@/components/Attachments";
 import { FormPage } from "@/components/FormPage";
 import Link from "next/link";
@@ -20,6 +21,7 @@ export default function VaccinationPage() {
 
 function VaccinationForm() {
   const router = useRouter();
+  const goBack = useGoBack("/health");
   const params = useSearchParams();
   const id = params.get("id");
   const presetType = params.get("type");
@@ -69,7 +71,7 @@ function VaccinationForm() {
       });
       await att.save(newId);
       await refresh();
-      router.back();
+      goBack();
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);

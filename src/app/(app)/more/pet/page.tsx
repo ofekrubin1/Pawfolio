@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Camera, Phone } from "lucide-react";
 import { useApp } from "@/components/AppProvider";
+import { useGoBack } from "@/components/goBack";
 import { PetAvatar } from "@/components/PetAvatar";
 import { Button, Card, Chips, ErrorText, Field, FormActions, Input, PageTitle, SectionTitle, Spinner, Textarea } from "@/components/ui";
 import { ageText, str } from "@/lib/format";
@@ -22,6 +23,7 @@ export default function PetPage() {
 
 function PetForm({ isNew, first }: { isNew: boolean; first: boolean }) {
   const router = useRouter();
+  const goBack = useGoBack("/more");
   const { pet: current, household, pets, selectPet, refreshFamily } = useApp();
   const pet = isNew ? null : current;
   const f = useForm({
@@ -90,7 +92,7 @@ function PetForm({ isNew, first }: { isNew: boolean; first: boolean }) {
       if (!pet) {
         selectPet(res.data.id);
         router.replace("/health/initial");
-      } else router.back();
+      } else goBack();
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);

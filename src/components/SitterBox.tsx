@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useApp } from "./AppProvider";
 import { Button, Card, ErrorText, Field, Input, Sheet } from "./ui";
 import { sitterBalance } from "@/lib/logic";
@@ -9,7 +10,8 @@ import { s } from "@/lib/db";
 import { supabase } from "@/lib/supabase/client";
 
 /** The family's running balance with the dog sitter: how much is owed, paying it, and its settings. */
-export function SitterBox() {
+/** `link`: also show a link to the full dog sitter page (all visits and payments). */
+export function SitterBox({ link }: { link?: boolean }) {
   const { household, sitter, refresh } = useApp();
   const b = sitterBalance(sitter, household);
   const [busy, setBusy] = useState(false);
@@ -55,6 +57,11 @@ export function SitterBox() {
         {" · "}
         {b.payAt ? `משלמים כשמגיעים ל-${fmtMoney(b.payAt)}` : "לא הוגדר סכום לתשלום"}
       </p>
+      {link && (
+        <Link href="/expense/sitter" className="mt-2 inline-block text-sm font-medium text-brand">
+          כל ההגעות והתשלומים
+        </Link>
+      )}
       <ErrorText>{error}</ErrorText>
       {b.count > 0 && (
         <Button onClick={pay} disabled={busy} variant={b.due ? "primary" : "secondary"} className="mt-3 w-full">

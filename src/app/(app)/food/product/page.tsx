@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "@/components/AppProvider";
+import { useGoBack } from "@/components/goBack";
 import { FormPage } from "@/components/FormPage";
 import { Button, Chips, ErrorText, Field, FormActions, Input, PageTitle, Toggle } from "@/components/ui";
 import { FOOD_KINDS } from "@/lib/constants";
@@ -16,6 +17,7 @@ export default function ProductPage() {
 
 function ProductForm() {
   const router = useRouter();
+  const goBack = useGoBack("/food");
   const params = useSearchParams();
   const id = params.get("id");
   const then = params.get("then"); // "purchase" when we came from adding a purchase with no products yet
@@ -49,7 +51,7 @@ function ProductForm() {
       });
       await refresh();
       if (then === "purchase") router.replace(`/food/purchase?product=${newId}`);
-      else router.back();
+      else goBack();
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);

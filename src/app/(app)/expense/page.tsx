@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useApp } from "@/components/AppProvider";
+import { useGoBack } from "@/components/goBack";
 import { useAttachments } from "@/components/Attachments";
 import { FormPage } from "@/components/FormPage";
 import { SitterBox } from "@/components/SitterBox";
@@ -19,7 +20,7 @@ export default function ExpensePage() {
 }
 
 function ExpenseForm() {
-  const router = useRouter();
+  const goBack = useGoBack("/");
   const id = useSearchParams().get("id");
   const asked = useSearchParams().get("category");
   const { pet, data, refresh, household } = useApp();
@@ -53,7 +54,7 @@ function ExpenseForm() {
       });
       await att.save(newId);
       await refresh();
-      router.back();
+      goBack();
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -65,7 +66,7 @@ function ExpenseForm() {
     await deleteAttachmentsOf("expense", id);
     await deleteRow("expenses", id);
     await refresh();
-    router.back();
+    goBack();
   };
 
   return (
@@ -83,7 +84,7 @@ function ExpenseForm() {
             options={(Object.keys(EXPENSE_CATEGORIES) as ExpenseCategory[]).map((k) => ({ value: k, label: EXPENSE_CATEGORIES[k] }))}
           />
         </Field>
-        {f.values.category === "dogsitter" && !existing && <SitterBox />}
+        {f.values.category === "dogsitter" && !existing && <SitterBox link />}
         <div className="grid grid-cols-2 gap-3">
           <Field label="סכום (₪)" required>
             <Input type="number" {...f.bind("amount")} autoFocus={!existing} />

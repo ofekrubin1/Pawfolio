@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronLeft, Dog, Siren, BarChart3, Users, Settings, Receipt, Scale } from "lucide-react";
+import { ChevronLeft, Dog, Siren, BarChart3, Users, Settings, Receipt, Scale, Wallet } from "lucide-react";
 import { useApp } from "@/components/AppProvider";
 import { PetAvatar } from "@/components/PetAvatar";
 import { Card } from "@/components/ui";
@@ -12,6 +12,7 @@ const LINKS = [
   { href: "/more/emergency", label: "כרטיס חירום", icon: Siren },
   { href: "/more/costs", label: "עלויות וייצוא", icon: BarChart3 },
   { href: "/expense", label: "הוצאה כללית", icon: Receipt },
+  { href: "/expense/sitter", label: "דוגיסיטר", icon: Wallet },
   { href: "/health/weight", label: "משקל", icon: Scale },
   { href: "/more/family", label: "משפחה וקוד הצטרפות", icon: Users },
   { href: "/more/settings", label: "הגדרות", icon: Settings },
